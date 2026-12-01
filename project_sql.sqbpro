@@ -1,0 +1,1345 @@
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="proj.db" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="browser pragmas structure query" current="3"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="1664"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="Sponsor" custom_title="0" dock_id="1" table="4,7:mainSponsor"/><dock_state state="000000ff00000000fd0000000100000002000002f200000306fc0100000001fb000000160064006f0063006b00420072006f00770073006500310100000000000002f20000018700ffffff000002f20000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings><table schema="main" name="Feedback" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="76"/><column index="2" value="98"/><column index="3" value="59"/><column index="4" value="300"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="Judge" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="57"/><column index="2" value="109"/><column index="3" value="60"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="Performance" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="96"/><column index="2" value="88"/><column index="3" value="60"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="Sponsor" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="69"/><column index="2" value="117"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table></browse_table_settings></tab_browse><tab_sql><sql name="SQL 1">PRAGMA foreign_keys = OFF;
+
+DROP TABLE IF EXISTS Vote;
+DROP TABLE IF EXISTS Feedback;
+DROP TABLE IF EXISTS Score;
+DROP TABLE IF EXISTS Award;
+DROP TABLE IF EXISTS Performance;
+DROP TABLE IF EXISTS Singer;
+DROP TABLE IF EXISTS Dancer;
+DROP TABLE IF EXISTS Actor;
+DROP TABLE IF EXISTS Participant;
+DROP TABLE IF EXISTS Round;
+DROP TABLE IF EXISTS Episode;
+DROP TABLE IF EXISTS Season;
+DROP TABLE IF EXISTS Judge;
+DROP TABLE IF EXISTS Viewer;
+DROP TABLE IF EXISTS Sponsor;
+DROP TABLE IF EXISTS Season_Sponsor;
+
+-- PARTICIPANT 
+CREATE TABLE Participant (
+    participant_id INT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    age INT,
+    country VARCHAR(50),
+    type VARCHAR(20) NOT NULL  -- 'Singer', 'Dancer', 'Actor'
+);
+
+-- SINGER (subclass)
+CREATE TABLE Singer (
+    participant_id INT PRIMARY KEY,
+    song_name VARCHAR(100) NOT NULL,
+    genre VARCHAR(50),
+    FOREIGN KEY (participant_id) REFERENCES Participant(participant_id)
+);
+
+-- DANCER (subclass)
+CREATE TABLE Dancer (
+    participant_id INT PRIMARY KEY,
+    dance_name VARCHAR(100) NOT NULL,
+    style VARCHAR(50),
+    FOREIGN KEY (participant_id) REFERENCES Participant(participant_id)
+);
+
+-- ACTOR (subclass)
+CREATE TABLE Actor (
+    participant_id INT PRIMARY KEY,
+    play_name VARCHAR(100) NOT NULL,
+    role_name VARCHAR(50),
+    FOREIGN KEY (participant_id) REFERENCES Participant(participant_id)
+);
+
+-- SEASON
+CREATE TABLE Season (
+    season_id INT PRIMARY KEY,
+    year INT NOT NULL
+);
+
+-- EPISODE
+CREATE TABLE Episode (
+    episode_id INT PRIMARY KEY,
+    season_id INT NOT NULL,
+    FOREIGN KEY (season_id) REFERENCES Season(season_id)
+);
+
+-- ROUND
+CREATE TABLE Round (
+    round_id INT PRIMARY KEY,
+    episode_id INT NOT NULL,
+    FOREIGN KEY (episode_id) REFERENCES Episode(episode_id)
+);
+
+-- PERFORMANCE
+CREATE TABLE Performance (
+    performance_id INT PRIMARY KEY,
+    participant_id INT NOT NULL,
+    round_id INT NOT NULL,
+    FOREIGN KEY (participant_id) REFERENCES Participant(participant_id),
+    FOREIGN KEY (round_id) REFERENCES Round(round_id)
+);
+
+-- JUDGE
+CREATE TABLE Judge (
+    judge_id INT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+);
+
+-- VIEWER
+CREATE TABLE Viewer (
+    viewer_id INT PRIMARY KEY
+);
+
+-- AWARD
+CREATE TABLE Award (
+    award_id INT PRIMARY KEY,
+    performance_id INT NOT NULL UNIQUE,  
+    award_name VARCHAR(50) NOT NULL,  -- e.g., Gold, Silver
+    FOREIGN KEY (performance_id) REFERENCES Performance(performance_id)
+);
+
+-- SCORE (Bridge Table)
+CREATE TABLE Score (
+    performance_id INT NOT NULL,
+    judge_id INT NOT NULL,
+    score_value INT NOT NULL,
+    PRIMARY KEY (performance_id, judge_id),
+    FOREIGN KEY (performance_id) REFERENCES Performance(performance_id),
+    FOREIGN KEY (judge_id) REFERENCES Judge(judge_id)
+);
+
+-- FEEDBACK
+CREATE TABLE Feedback (
+    feedback_id INT PRIMARY KEY,
+    performance_id INT NOT NULL,
+    judge_id INT NOT NULL,
+    comment TEXT,
+    FOREIGN KEY (performance_id) REFERENCES Performance(performance_id),
+    FOREIGN KEY (judge_id) REFERENCES Judge(judge_id)
+);
+
+-- VOTE 
+CREATE TABLE Vote (
+    vote_id INT PRIMARY KEY,
+    viewer_id INT NOT NULL,
+    performance_id INT NOT NULL,
+    FOREIGN KEY (viewer_id) REFERENCES Viewer(viewer_id),
+    FOREIGN KEY (performance_id) REFERENCES Performance(performance_id)	
+    UNIQUE (viewer_id)
+);
+
+
+-- SPONSOR
+CREATE TABLE Sponsor (
+    sponsor_id INT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE Season_Sponsor (
+season_id INT,
+sponsor_id INT,
+PRIMARY KEY (season_id, sponsor_id),
+FOREIGN KEY (season_id) REFERENCES Season(season_id),
+FOREIGN KEY (sponsor_id) REFERENCES Sponsor(sponsor_id)
+);
+
+-- 1. SEASON
+INSERT INTO Season (season_id, year) VALUES (1, 2024);
+
+-- EPISODE
+INSERT INTO Episode (episode_id, season_id) VALUES
+(11, 1),  -- Auditions Week 1
+(12, 1),  -- Auditions Week 2
+(13, 1),  -- Auditions Week 3
+(14, 1),  -- Quarterfinals Week 1
+(15, 1),  -- Quarterfinals Week 2
+(16, 1),  -- Semifinals
+(17, 1);  -- Finals
+
+-- ROUND
+INSERT INTO Round (round_id, episode_id) VALUES
+(101, 11), (102, 11),  -- E01 Auditions Week 1
+(103, 12), (104, 12),  -- E02 Auditions Week 2
+(105, 13), (106, 13),  -- E03 Auditions Week 3
+(107, 14), (108, 14),  -- E04 Quarterfinals Week 1
+(109, 15), (110, 15),  -- E05 Quarterfinals Week 2
+(111, 16),              -- E06 Semifinals
+(112, 17);              -- E07 Finals
+
+-- Participants
+INSERT INTO Participant (participant_id, name, age, country, type) VALUES
+(1, 'Richard Goodall', 55, 'USA', 'Singer'),
+(2, 'Roni Sagi', 30, 'Israel', 'Dancer'),
+(3, 'Alica Luis', 40, 'USA', 'Dancer'),
+(4, 'Learnmore Jonasi', 30, 'USA', 'Actor'),
+(5, 'Solange Kardinaly', 40, 'Portugal', 'Actor'),
+(6, 'Kento Yamazaki', 30, 'Japan', 'Dancer'),
+(7, 'Rosie Levi', 17, 'Australia', 'Dancer'),
+(8, 'Dee Dee Simon', 45, 'USA', 'Singer'),
+(9, 'Peter Revo', 30, 'Tanzania', 'Dancer'),
+(10, 'Sonia Sebastián', 27, 'Spain', 'Actor'),
+(11, 'Alex Sampson', 20, 'Canada', 'Singer'),
+(12, 'Olivia Ashes', 30, 'USA', 'Singer'),
+(13, 'Young-Min', 33, 'South Korea', 'Actor'),
+(14, 'Pranysqa Mishra', 9, 'USA', 'Singer'),
+(15, 'Reid Wilson', 14, 'USA', 'Singer'),
+(16, 'Maya Neelakantan', 10, 'India', 'Singer'),
+(17, 'Kelsey Jane', 33, 'USA', 'Dancer'),
+(18, 'Emma Mateo', 30, 'Argentina', 'Dancer'),
+(19, 'LiV Warfield', 44, 'USA', 'Singer'),
+(20, 'Haru Sato', 37, 'Japan', 'Actor'),
+(21, 'Nagy Varga', 12, 'Hungary', 'Dancer'),
+(22, 'Biko Manna', 13, 'South Africa', 'Singer'),
+(23, 'Brooke Bailey', 19, 'USA', 'Singer'),
+(24, 'Erica Rhodes', 41, 'USA', 'Actor'),
+(25, 'William Brown', 20, 'Australia', 'Singer'),
+(26, 'Auma Biira', 11, 'Uganda', 'Dancer'),
+(27, 'Anastasia Strakhov', 42, 'Ukraine', 'Actor'),
+(28, 'Jelly Kristin', 47, 'Iceland', 'Actor'),
+(29, 'Jonathan Burns', 42, 'USA', 'Actor'),
+(30, 'Maria Miller', 9, 'USA', 'Singer'),
+(31, 'Dela Cruz', 30, 'Philippines', 'Singer'),
+(32, 'Smith Martinez', 16, 'USA', 'Dancer'),
+(33, 'Carlos Rivera', 12, 'Puerto Rico', 'Singer'),
+(34, 'NiNi', 28, 'Taiwan', 'Singer'),
+(35, 'Oscar Stembridge', 16, 'UK', 'Singer'),
+(36, 'Phillip Lewis', 27, 'USA', 'Actor'),
+(37, 'Sabrina', 17, 'Japan', 'Dancer'),
+(38, 'Sam Huang', 23, 'Taiwan', 'Actor'),
+(39, 'Stephanie Rainey', 36, 'Ireland', 'Singer'),
+(40, 'Daniel Brooks', 31, 'Canada', 'Singer'),
+(41, 'Tonikaku', 42, 'Japan', 'Actor'),
+(42, 'Arshiya', 13, 'India', 'Actor'),
+(43, 'Ashlee Montague', 43, 'USA', 'Dancer'),
+(44, 'Samuka Silva', 26, 'Brazil', 'Dancer'),
+(45, 'Michael Jackson Impersonator', 35, 'USA', 'Dancer'),
+(46, 'Maria Rossi', 28, 'Italy', 'Singer'),
+(47, 'Carlos Mendoza', 32, 'Mexico', 'Actor'),
+(48, 'Emily Carter', 11, 'USA', 'Singer'),
+(49, 'James Walker', 24, 'UK', 'Singer'),
+(50, 'Pierre Dubois', 25, 'France', 'Dancer'),
+(51, 'Sarah Johnson', 29, 'USA', 'Actor'),
+(52, 'Olivia Brown', 22, 'Australia', 'Dancer'),
+(53, 'Alex Ivanov', 34, 'Russia', 'Actor'),
+(54, 'Isabella Cruz', 26, 'Cuba', 'Dancer'),
+(55, 'Luke Harrison', 31, 'USA', 'Singer'),
+(56, 'Ethan Miller', 19, 'Canada', 'Dancer'),
+(57, 'Nina Schmidt', 38, 'Germany', 'Actor'),
+(58, 'Yuki Tanaka', 27, 'Japan', 'Dancer'),
+(59, 'Ice Johnson', 22, 'USA', 'Singer'),
+(60, 'Antonio Garcia', 29, 'Spain', 'Dancer');
+
+-- SINGER
+INSERT INTO Singer (participant_id, song_name, genre) VALUES
+(1, 'Faithfully', 'Rock'),
+(8, 'I Have Nothing', 'Soul'),
+(11, 'Original Song - &quot;Dreamer&quot;', 'Pop'),
+(12, 'Country Roads', 'Country'),
+(14, 'Listen', 'Pop'),
+(15, 'Imagine', 'Pop'),
+(16, 'Classical Guitar Medley', 'Classical'),
+(19, 'Rock Anthem', 'Rock'),
+(22, 'African Chant', 'World'),
+(23, 'Grenade', 'Pop'),
+(25, 'Rap Duet', 'Hip-Hop'),
+(30, 'Roar', 'Pop'),
+(31, 'Bohemian Rhapsody', 'Rock'),
+(33, 'Menudo Medley', 'Latin Pop'),
+(34, 'Original Piano Piece', 'Classical'),
+(35, 'Perfect', 'Pop'),
+(39, 'Zombie', 'Rock'),
+(40, 'Country Duet', 'Country'),
+(46, 'Nessun Dorma', 'Opera'),
+(48, 'Clair de Lune', 'Classical'),
+(49, 'Beatbox Medley', 'Beatbox'),
+(55, 'Ring of Fire', 'Country'),
+(59, 'Lose Yourself', 'Hip-Hop');
+
+--  DANCER
+INSERT INTO Dancer (participant_id, dance_name, style) VALUES
+(2, 'Dog Routine with Rhythm', 'Animal Act'),
+(3, 'Drone Light Show', 'Aerial/Technology'),
+(6, 'Synchronized Footwork', 'Hip-Hop'),
+(7, 'Precision Choreography', 'Contemporary'),
+(9, 'African Acrobatics', 'Traditional'),
+(17, 'Aerial Silk Routine', 'Aerial'),
+(18, 'Malambo Dance', 'Folk'),
+(21, 'Shadow Dance', 'Contemporary'),
+(26, 'African Kids Dance', 'Traditional'),
+(32, 'High School Musical', 'Cheer/Jazz'),
+(37, 'Japanese Pop Dance', 'J-Pop'),
+(43, 'Extreme Ballet', 'Ballet'),
+(44, 'Breaking', 'Hip-Hop'),
+(45, 'Thriller', 'Pop'),
+(50, 'Shadow Art', 'Contemporary'),
+(52, 'Hula Hoop', 'Variety'),
+(54, 'Pas de Deux', 'Ballet'),
+(56, 'Roller Dance', 'Variety'),
+(58, 'Light Painting', 'Visual'),
+(60, 'Flamenco', 'Spanish');
+
+-- ACTOR
+INSERT INTO Actor (participant_id, play_name, role_name) VALUES
+(4, 'Stand-up Comedy Set', 'Stand-up Comedian'),
+(5, 'Quick Change Magic Show', 'Quick Change Artist'),
+(10, 'Aerial Duet Performance', 'Aerialist'),
+(13, 'Magic Illusion Show', 'Magician'),
+(20, 'Sideshow Variety Act', 'Sideshow Performer'),
+(24, 'Comedy Stand-up Routine', 'Comedian'),
+(27, 'Balancing Act', 'Balancing Acrobat'),
+(28, 'Clown Sideshow', 'Clown'),
+(29, 'Comedy Magic Show', 'Comic Magician'),
+(36, 'Baton Twirling Routine', 'Baton Twirler'),
+(38, 'Card Magic Trick Show', 'Card Magician'),
+(41, 'Robot Performance Art', 'Robot Performer'),
+(42, 'Contortionist Act', 'Contortionist'),
+(47, 'Fire Breathing Show', 'Fire Breather'),
+(51, 'Ventriloquist Act', 'Ventriloquist'),
+(53, 'Strength Demonstration', 'Strongman'),
+(57, 'Puppetry Show', 'Puppeteer');
+
+-- PERFORMANCE
+-- Auditions Week 1 (Rounds 101, 102)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1001, 1, 101), (1002, 2, 101), (1003, 3, 101), (1004, 4, 101), (1005, 5, 101),
+(1006, 6, 101), (1007, 7, 101), (1008, 8, 101), (1009, 9, 101), (1010, 10, 101);
+
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1011, 11, 102), (1012, 12, 102), (1013, 13, 102), (1014, 14, 102), (1015, 15, 102),
+(1016, 16, 102), (1017, 17, 102), (1018, 18, 102), (1019, 19, 102), (1020, 20, 102);
+
+-- Auditions Week 2 (Rounds 103, 104)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1021, 21, 103), (1022, 22, 103), (1023, 23, 103), (1024, 24, 103), (1025, 25, 103),
+(1026, 26, 103), (1027, 27, 103), (1028, 28, 103), (1029, 29, 103), (1030, 30, 103);
+
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1031, 31, 104), (1032, 32, 104), (1033, 33, 104), (1034, 34, 104), (1035, 35, 104),
+(1036, 36, 104), (1037, 37, 104), (1038, 38, 104), (1039, 39, 104), (1040, 40, 104);
+
+-- Auditions Week 3 (Rounds 105, 106)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1041, 41, 105), (1042, 42, 105), (1043, 43, 105), (1044, 44, 105), (1045, 45, 105),
+(1046, 46, 105), (1047, 47, 105), (1048, 48, 105), (1049, 49, 105), (1050, 50, 105);
+
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1051, 51, 106), (1052, 52, 106), (1053, 53, 106), (1054, 54, 106), (1055, 55, 106),
+(1056, 56, 106), (1057, 57, 106), (1058, 58, 106), (1059, 59, 106), (1060, 60, 106);
+
+-- Quarterfinal 1 (Round 107)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1061, 1, 107), (1062, 2, 107), (1063, 3, 107), (1064, 4, 107), (1065, 5, 107),
+(1066, 6, 107), (1067, 7, 107), (1068, 8, 107), (1069, 9, 107), (1070, 10, 107),
+(1071, 11, 107);
+
+-- Quarterfinal 2 (Round 108)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1072, 12, 108), (1073, 13, 108), (1074, 14, 108), (1075, 15, 108), (1076, 16, 108),
+(1077, 17, 108), (1078, 18, 108), (1079, 19, 108), (1080, 20, 108), (1081, 21, 108),
+(1082, 22, 108);
+
+-- Quarterfinal 3 (Round 109)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1083, 23, 109), (1084, 24, 109), (1085, 25, 109), (1086, 26, 109), (1087, 27, 109),
+(1088, 28, 109), (1089, 29, 109), (1090, 30, 109), (1091, 31, 109), (1092, 32, 109),
+(1093, 33, 109);
+
+-- Quarterfinal 4 (Round 110)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1094, 34, 110), (1095, 35, 110), (1096, 36, 110), (1097, 37, 110), (1098, 38, 110),
+(1099, 39, 110), (1100, 40, 110), (1101, 41, 110), (1102, 42, 110), (1103, 43, 110),
+(1104, 44, 110);
+
+-- Semifinal (Round 111)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1105, 1, 111), (1106, 2, 111), (1107, 3, 111), (1108, 4, 111), (1109, 5, 111),
+(1110, 6, 111), (1111, 7, 111), (1112, 8, 111), (1113, 9, 111), (1114, 10, 111),
+(1115, 11, 111), (1116, 12, 111);
+
+-- Final (Round 112)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(1117, 1, 112), (1118, 2, 112), (1119, 3, 112), (1120, 4, 112), (1121, 5, 112),
+(1122, 6, 112);
+
+-- JUDGE
+INSERT INTO Judge (judge_id, name) VALUES
+(1, 'Simon Cowell'),
+(2, 'Heidi Klum'),
+(3, 'Howie Mandel'),
+(4, 'Sofía Vergara'),
+(5, 'Terry Crews');
+
+-- VIEWER 
+INSERT INTO Viewer (viewer_id) VALUES
+(1001), (1002), (1003), (1004), (1005), (1006), (1007), (1008), (1009), (1010),
+(1011), (1012), (1013), (1014), (1015), (1016), (1017), (1018), (1019), (1020),
+(1021), (1022), (1023), (1024), (1025), (1026), (1027), (1028), (1029), (1030),
+(1031), (1032), (1033), (1034), (1035), (1036), (1037), (1038), (1039), (1040),
+(1041), (1042), (1043), (1044), (1045), (1046), (1047), (1048), (1049), (1050);
+
+-- SCORE 
+INSERT INTO Score (performance_id, judge_id, score_value) VALUES
+
+-- QUARTERFINAL 1 (Round 107)
+(1061,1,6),(1061,2,6),(1061,3,5),(1061,4,6),(1061,5,6),
+(1062,1,9),(1062,2,9),(1062,3,9),(1062,4,9),(1062,5,9),
+(1063,1,6),(1063,2,6),(1063,3,6),(1063,4,6),(1063,5,6),
+(1064,1,9),(1064,2,9),(1064,3,9),(1064,4,9),(1064,5,9),
+(1065,1,9),(1065,2,9),(1065,3,9),(1065,4,9),(1065,5,9),
+(1066,1,6),(1066,2,6),(1066,3,7),(1066,4,6),(1066,5,6),
+(1067,1,6),(1067,2,6),(1067,3,6),(1067,4,6),(1067,5,6),
+(1068,1,6),(1068,2,6),(1068,3,6),(1068,4,6),(1068,5,6),
+(1069,1,6),(1069,2,6),(1069,3,6),(1069,4,6),(1069,5,6),
+(1070,1,5),(1070,2,5),(1070,3,6),(1070,4,5),(1070,5,5),
+(1071,1,5),(1071,2,6),(1071,3,5),(1071,4,6),(1071,5,5);
+
+-- QUARTERFINAL 2 (Round 108)
+INSERT INTO Score (performance_id, judge_id, score_value) VALUES
+(1072,1,9),(1072,2,9),(1072,3,9),(1072,4,9),(1072,5,9),
+(1073,1,6),(1073,2,6),(1073,3,6),(1073,4,6),(1073,5,6),
+(1074,1,9),(1074,2,9),(1074,3,9),(1074,4,9),(1074,5,9),
+(1075,1,6),(1075,2,6),(1075,3,6),(1075,4,6),(1075,5,6),
+(1076,1,9),(1076,2,9),(1076,3,9),(1076,4,9),(1076,5,9),
+(1077,1,6),(1077,2,6),(1077,3,6),(1077,4,6),(1077,5,6),
+(1078,1,6),(1078,2,6),(1078,3,6),(1078,4,6),(1078,5,6),
+(1079,1,6),(1079,2,6),(1079,3,5),(1079,4,6),(1079,5,6),
+(1080,1,9),(1080,2,9),(1080,3,9),(1080,4,9),(1080,5,9),
+(1081,1,9),(1081,2,9),(1081,3,9),(1081,4,9),(1081,5,9),
+(1082,1,6),(1082,2,6),(1082,3,6),(1082,4,6),(1082,5,6);
+
+-- QUARTERFINAL 3 (Round 109)
+INSERT INTO Score (performance_id, judge_id, score_value) VALUES
+(1083,1,9),(1083,2,9),(1083,3,9),(1083,4,9),(1083,5,9),
+(1084,1,9),(1084,2,9),(1084,3,9),(1084,4,9),(1084,5,9),
+(1085,1,9),(1085,2,9),(1085,3,9),(1085,4,9),(1085,5,9),
+(1086,1,9),(1086,2,9),(1086,3,9),(1086,4,9),(1086,5,9),
+(1087,1,9),(1087,2,9),(1087,3,9),(1087,4,9),(1087,5,9),
+(1088,1,9),(1088,2,9),(1088,3,9),(1088,4,9),(1088,5,9),
+(1089,1,6),(1089,2,6),(1089,3,6),(1089,4,6),(1089,5,6),
+(1090,1,5),(1090,2,5),(1090,3,5),(1090,4,6),(1090,5,5),
+(1091,1,5),(1091,2,6),(1091,3,5),(1091,4,5),(1091,5,5),
+(1092,1,6),(1092,2,6),(1092,3,6),(1092,4,6),(1092,5,6),
+(1093,1,6),(1093,2,6),(1093,3,6),(1093,4,6),(1093,5,6);
+
+-- QUARTERFINAL 4 (Round 110)
+INSERT INTO Score (performance_id, judge_id, score_value) VALUES
+(1094,1,6),(1094,2,6),(1094,3,5),(1094,4,6),(1094,5,6),
+(1095,1,9),(1095,2,9),(1095,3,9),(1095,4,9),(1095,5,9),
+(1096,1,6),(1096,2,6),(1096,3,6),(1096,4,6),(1096,5,6),
+(1097,1,9),(1097,2,9),(1097,3,9),(1097,4,9),(1097,5,9),
+(1098,1,6),(1098,2,6),(1098,3,5),(1098,4,6),(1098,5,6),
+(1099,1,5),(1099,2,5),(1099,3,5),(1099,4,5),(1099,5,5),
+(1100,1,7),(1100,2,7),(1100,3,7),(1100,4,7),(1100,5,7),
+(1101,1,7),(1101,2,7),(1101,3,7),(1101,4,7),(1101,5,7),
+(1102,1,6),(1102,2,6),(1102,3,6),(1102,4,6),(1102,5,6),
+(1103,1,6),(1103,2,6),(1103,3,6),(1103,4,6),(1103,5,6),
+(1104,1,7),(1104,2,7),(1104,3,7),(1104,4,7),(1104,5,7);
+
+-- SEMIFINAL (Round 111)
+INSERT INTO Score (performance_id, judge_id, score_value) VALUES
+(1105,1,10),(1105,2,10),(1105,3,9),(1105,4,10),(1105,5,10),
+(1106,1,10),(1106,2,9),(1106,3,10),(1106,4,10),(1106,5,10),
+(1107,1,10),(1107,2,10),(1107,3,10),(1107,4,10),(1107,5,10),
+(1108,1,10),(1108,2,10),(1108,3,9),(1108,4,10),(1108,5,10),
+(1109,1,10),(1109,2,10),(1109,3,9),(1109,4,10),(1109,5,10),
+(1110,1,9),(1110,2,10),(1110,3,9),(1110,4,10),(1110,5,10),
+(1111,1,10),(1111,2,9),(1111,3,10),(1111,4,10),(1111,5,10),
+(1112,1,9),(1112,2,9),(1112,3,9),(1112,4,9),(1112,5,9),
+(1113,1,10),(1113,2,10),(1113,3,9),(1113,4,10),(1113,5,10),
+(1114,1,10),(1114,2,9),(1114,3,10),(1114,4,10),(1114,5,10),
+(1115,1,9),(1115,2,9),(1115,3,9),(1115,4,9),(1115,5,9),
+(1116,1,10),(1116,2,10),(1116,3,9),(1116,4,10),(1116,5,10);
+
+-- FEEDBACK
+INSERT INTO Feedback (feedback_id, performance_id, judge_id, comment) VALUES
+-- Richard Goodall (1061)
+(10001, 1061, 1, 'Richard, you have the voice of a champion!'), (10002, 1061, 2, 'Beautiful! You belong in the finals.'), (10003, 1061, 3, 'Absolutely fantastic!'),
+-- Roni Sagi (1062)
+(10004, 1062, 1, 'Your dog is incredible! Pure entertainment!'), (10005, 1062, 3, 'Never seen anything like this!'),
+-- Alica Luis (1063)
+(10006, 1063, 1, 'Visually stunning. This is the future of entertainment.'), (10007, 1063, 2, 'Amazing choreography!'),
+-- Learnmore Jonasi (1064)
+(10008, 1064, 3, 'Funniest act of the night!'), (10009, 1064, 4, 'You made me laugh so hard!'),
+-- Solange Kardinaly (1065)
+(10010, 1065, 4, 'Your quick change is magical!'), (10011, 1065, 2, 'So elegant and fast!'),
+-- Kento Yamazaki (1066)
+(10012, 1066, 1, 'Great energy, but need more polish.'), (10013, 1066, 3, 'I liked it!'),
+-- Rosie Levi (1067)
+(10014, 1067, 2, 'Beautiful contemporary dance!'), (10015, 1067, 4, 'So graceful!'),
+-- Dee Dee Simon (1068)
+(10016, 1068, 1, 'Dee Dee, your voice is powerful!'), (10017, 1068, 2, 'You gave me chills!'),
+-- Peter Revo (1069)
+(10018, 1069, 3, 'African acrobatics at its best!'), (10019, 1069, 4, 'So much energy!'),
+-- Sonia Sebastián (1070)
+(10020, 1070, 1, 'Beautiful aerial work!'), (10021, 1070, 2, 'Breathtaking!'),
+-- Alex Sampson (1071)
+(10022, 1071, 1, 'Good voice, but need more stage presence.'), (10023, 1071, 3, 'You have potential!'),
+-- Olivia Ashes (1072)
+(10024, 1072, 1, 'Beautiful harmonies!'), (10025, 1072, 2, 'Great band!'),
+-- Young-Min (1073)
+(10026, 1073, 3, 'Amazing magic tricks!'), (10027, 1073, 4, 'You fooled me!'),
+-- Pranysqa Mishra (1074)
+(10028, 1074, 1, 'GOLDEN BUZZER worthy! You are a star!'), (10029, 1074, 2, 'Unbelievable talent at 9 years old!'), (10030, 1074, 4, 'You have a bright future!'),
+-- Reid Wilson (1075)
+(10031, 1075, 1, 'Nice voice, keep working!'), (10032, 1075, 3, 'Good job!'),
+-- Maya Neelakantan (1076)
+(10033, 1076, 1, 'Incredible guitar skills!'), (10034, 1076, 2, 'So talented at such a young age!'),
+-- Kelsey Jane (1077)
+(10035, 1077, 3, 'Beautiful aerial routine!'),(10036, 1077, 4, 'So elegant!'),
+-- Emma Mateo (1078)
+(10037, 1078, 1, 'Great energy!'),(10038, 1078, 2, 'I love the Malambo dance!'),
+-- LiV Warfield (1079)
+(10039, 1079, 1, 'Rock star performance!'),(10040, 1079, 4, 'You owned the stage!'),
+-- Haru Sato (1080)
+(10041, 1080, 2, 'Interesting sideshow act!'),(10042, 1080, 3, 'Unique!'),
+-- Nagy Varga (1081)
+(10043, 1081, 1, 'Beautiful shadow dance!'),(10044, 1081, 3, 'Very artistic!'),
+-- Biko Manna (1082)
+(10045, 1082, 1, 'African voice is powerful!'),(10046, 1082, 2, 'Beautiful song!'),
+-- Brooke Bailey (1083)
+(10047, 1083, 1, 'Good pop voice!'),(10048, 1083, 3, 'Nice performance!'),
+-- Erica Rhodes (1084)
+(10049, 1084, 3, 'Very funny! Keep going!'),(10050, 1084, 4, 'Great comedic timing!'),
+-- William Brown (1085)
+(10051, 1085, 1, 'Nice rap duet!'),(10052, 1085, 2, 'Good energy!'),
+-- Auma Biira (1086)
+(10053, 1086, 1, 'So much joy in your dancing!'),(10054, 1086, 4, 'Beautiful African dance!'),
+-- Anastasia Strakhov (1087)
+(10055, 1087, 2, 'Amazing balance!'),(10056, 1087, 3, 'Incredible strength!'),
+-- Jelly Kristin (1088)
+(10057, 1088, 3, 'Funny clown!'),(10058, 1088, 4, 'Made me smile!'),
+-- Jonathan Burns (1089)
+(10059, 1089, 1, 'Comic magic is fun!'),(10060, 1089, 3, 'I enjoyed it!'),
+-- Maria Miller (1090)
+(10061, 1090, 1, 'Great voice for 9 years old!'),(10062, 1090, 2, 'So cute and talented!'),
+-- Dela Cruz (1091)
+(10063, 1091, 1, 'Bohemian Rhapsody was bold!'),(10064, 1091, 2, 'Good attempt!'),
+-- Smith Martinez (1092)
+(10065, 1092, 1, 'High school energy!'),(10066, 1092, 4, 'Fun routine!'),
+-- Carlos Rivera (1093)
+(10067, 1093, 1, 'Latin pop at its best!'),
+(10068, 1093, 2, 'You have star quality!'),
+-- NiNi (1094)
+(10069, 1094, 1, 'Beautiful piano piece!'),(10070, 1094, 2, 'So elegant!'),
+-- Oscar Stembridge (1095)
+(10071, 1095, 1, 'Perfect song choice!'),(10072, 1095, 3, 'Well done!'),
+-- Phillip Lewis (1096)
+(10073, 1096, 2, 'Baton twirling is unique!'),(10074, 1096, 4, 'Interesting act!'),
+-- Sabrina Jones (1097)
+(10075, 1097, 1, 'Great J-Pop dance!'),(10076, 1097, 3, 'So much energy!'),
+-- Sam Huang (1098)
+(10077, 1098, 1, 'Card magic is impressive!'),(10078, 1098, 4, 'You fooled me!'),
+-- Stephanie Rainey (1099)
+(10079, 1099, 1, 'Zombie gave me chills!'),(10080, 1099, 2, 'Beautiful voice!'),
+-- Daniel Brooks (1100)
+(10081, 1100, 1, 'Nice country duet!'),(10082, 1100, 3, 'Good harmonies!'),
+-- Tonikaku (1101)
+(10083, 1101, 2, 'Robot performance is interesting!'), (10084, 1101, 4, 'Very unique!'),
+-- Arshiya (1102)
+(10085, 1102, 1, 'Incredible contortion!'), (10086, 1102, 3, 'Amazing flexibility!'),
+-- Ashlee Montague (1103)
+(10087, 1103, 2, 'Extreme ballet is beautiful!'), (10088, 1103, 4, 'So elegant and dangerous!'),
+-- Samuka Silva (1104)
+(10089, 1104, 1, 'Great breaking moves!'), (10090, 1104, 3, 'Awesome energy!'),
+-- Richard Goodall (1105)
+(10091, 1105, 1, 'Richard, you are going to the FINALS!'), (10092, 1105, 2, 'You brought me to tears again!'), (10093, 1105, 3, 'Absolutely fantastic!'), (10094, 1105, 4, 'You deserve this!'),
+-- Roni Sagi (1106)
+(10095, 1106, 1, 'World class act!'),(10096, 1106, 3, 'That dog is incredible!'),
+-- Alica Luis (1107)
+(10097, 1107, 1, 'Visually perfect!'),(10098, 1107, 2, 'You are amazing!'),
+-- Learnmore Jonasi (1108)
+(10099, 1108, 3, 'Funniest comedian this season!'),(10100, 1108, 4, 'You make us laugh every time!'),
+-- Solange Kardinaly (1109)
+(10101, 1109, 1, 'Quick change is magical!'),(10102, 1109, 2, 'So fast and elegant!'),
+-- Kento Yamazaki (1110)
+(10103, 1110, 1, 'Great improvement!'),(10104, 1110, 3, 'Well done!'),
+-- Rosie Levi (1111)
+(10105, 1111, 2, 'Beautiful contemporary!'), (10106, 1111, 4, 'So graceful!'),
+-- Dee Dee Simon (1112)
+(10107, 1112, 1, 'Dee Dee, you are a powerhouse!'), (10108, 1112, 2, 'Amazing voice!'),
+-- Peter Revo (1113)
+(10109, 1113, 3, 'African energy is infectious!'),(10110, 1113, 4, 'So much fun!'),
+-- Sonia Sebastián (1114)
+(10111, 1114, 1, 'Beautiful aerial work!'), (10112, 1114, 2, 'Breathtaking!'),
+-- Alex Sampson (1115)
+(10113, 1115, 1, 'Good job, keep growing!'), (10114, 1115, 3, 'Nice performance!'),
+-- Olivia Ashes (1116)
+(10115, 1116, 1, 'Great band!'), (10116, 1116, 2, 'Beautiful harmonies!');
+
+-- VOTES 
+INSERT INTO Vote (vote_id, viewer_id, performance_id) VALUES
+-- Richard Goodall (1117) 
+(1, 1001, 1117), (2, 1002, 1117), (3, 1003, 1117), (4, 1004, 1117), (5, 1005, 1117),
+(6, 1006, 1117), (7, 1007, 1117), (8, 1008, 1117), (9, 1009, 1117), (10, 1010, 1117),
+(11, 1011, 1117), (12, 1012, 1117), (13, 1013, 1117), (14, 1014, 1117),
+
+-- Solange Kardinaly (1121)
+(15, 1015, 1121), (16, 1016, 1121), (17, 1017, 1121), (18, 1018, 1121), (19, 1019, 1121),
+(20, 1020, 1121), (21, 1021, 1121), (22, 1022, 1121), (23, 1023, 1121), (24, 1024, 1121),
+
+-- Roni Sagi (1118)
+(25, 1025, 1118), (26, 1026, 1118), (27, 1027, 1118), (28, 1028, 1118),
+(29, 1029, 1118), (30, 1030, 1118), (31, 1031, 1118), (32, 1032, 1118),
+
+-- Alica Luis (1119) 
+(33, 1033, 1119), (34, 1034, 1119), (35, 1035, 1119), (36, 1036, 1119),
+(37, 1037, 1119), (38, 1038, 1119), (39, 1039, 1119),
+
+-- Learnmore Jonasi (1120) 
+(40, 1040, 1120), (41, 1041, 1120), (42, 1042, 1120), (43, 1043, 1120),
+(44, 1044, 1120), (45, 1045, 1120),
+
+-- Kento Yamazaki (1122)
+(46, 1046, 1122), (47, 1047, 1122), (48, 1048, 1122), (49, 1049, 1122), (50, 1050, 1122);
+
+-- 14. AWARDS
+INSERT INTO Award (award_id, performance_id, award_name) VALUES
+(1,1117,'Gold - Winner'),
+(2,1121,'Silver - Runner Up'),
+(3,1118,'Bronze - 3rd Place');
+
+-- 12. SPONSOR
+INSERT INTO Sponsor (sponsor_id,name) VALUES
+(01,'Lavazza Coffee'),
+(02,'Samsung');
+
+-- Season Sponsor
+INSERT INTO Season_Sponsor (season_id, sponsor_id) VALUES
+(1, 01),
+(1, 02);
+
+
+-- 2. SEASON
+INSERT INTO Season (season_id, year) VALUES
+(2, 2025);
+
+-- EPISODE
+INSERT INTO Episode (episode_id, season_id) VALUES
+(21, 2),  -- Auditions Week 1
+(22, 2),  -- Auditions Week 2
+(23, 2),  -- Auditions Week 3
+(24, 2),  -- Quarterfinals Week 1
+(25, 2),  -- Quarterfinals Week 2
+(26, 2),  -- Semifinals
+(27, 2);  -- Finals
+
+-- ROUND
+INSERT INTO Round (round_id, episode_id) VALUES
+(201, 21), (202, 21),  -- E01 Auditions Week 1
+(203, 22), (204, 22),  -- E02 Auditions Week 2
+(205, 23), (206, 23),  -- E03 Auditions Week 3
+(207, 24), (208, 24),  -- E04 Quarterfinals Week 1
+(209, 25), (210, 25),  -- E05 Quarterfinals Week 2
+(211, 26),              -- E06 Semifinals
+(212, 27);              -- E07 Finals
+
+-- Participants
+INSERT INTO Participant (participant_id, name, age, country, type) VALUES
+(61,'Alain Simonov',24,'Brazil','Actor'),
+(62,'Alex Zinger',27,'USA','Dancer'),
+(63,'Mia Carter',22,'USA','Dancer'),
+(64,'Anna Saranina',41,'USA','Actor'),
+(65,'Austin Brown',38,'USA','Singer'),
+(66,'Priya Singh',23,'India','Dancer'),
+(67,'Rahul Kumar',25,'India','Dancer'),
+(68,'Bay Melnick Virgolino',10,'USA','Singer'),
+(69,'Benjamin Hightower',30,'USA','Singer'),
+(70,'Ella Benn',28,'USA','Singer'),
+(71,'Lucas Benn',26,'USA','Singer'),
+(72,'Hannah Foster',18,'USA','Singer'),
+(73,'Noah Foster',19,'USA','Singer'),
+(74,'Sophie Adams',21,'USA','Dancer'),
+(75,'Liam Adams',22,'USA','Dancer'),
+(76,'Charity Lockhart',49,'USA','Singer'),
+(77,'Chris Turner',35,'USA','Singer'),
+(78,'Chuck Adams',40,'USA','Singer'),
+(79,'Caitlin Lim',23,'USA','Singer'),
+(80,'Daniel Lim',24,'USA','Singer'),
+(81,'Cole Swensen',29,'USA','Singer'),
+(82,'Judy Chen',27,'USA','Singer'),
+(83,'Jackson Adams',32,'CAN','Singer'),
+(84,'Olga Petrova',20,'Ukraine','Actor'),
+(85,'Viktor Ivanov',21,'Ukraine','Actor'),
+(86,'Emma Thompson',19,'USA','Dancer'),
+(87,'Ethan Thompson',18,'USA','Dancer'),
+(88,'Kenji Sato',30,'Japan','Actor'),
+(89,'Girish Rao',28,'India','Singer'),
+(90,'Arjun Das',27,'India','Singer'),
+(91,'Jacqueline Rossi',25,'Italy','Actor'),
+(92,'Wagner Silva',26,'Brazil','Actor'),
+(93,'Jessica Sanchez',29,'USA','Singer'),
+(94,'Matthias Klein',31,'Austria','Actor'),
+(95,'Jourdan Blue',23,'USA','Singer'),
+(96,'Liam Harris',17,'USA','Singer'),
+(97,'Noah Harris',16,'USA','Singer'),
+(98,'Thiago Lima',22,'Brazil','Dancer'),
+(99,'Renata Costa',21,'Brazil','Dancer'),
+(100,'Hiro Tanaka',19,'Japan','Dancer'),
+(101,'Yuki Nakamura',20,'Japan','Dancer'),
+(102,'Maceo Harrison',30,'USA','Dancer'),
+(103,'Tamara Duke',27,'USA','Singer'),
+(104,'Oliver King',35,'France','Actor'),
+(105,'Emilio Messoudi',36,'Australia','Actor'),
+(106,'Marco Messoudi',34,'Australia','Actor'),
+(107,'Micah Palace',23,'USA','Singer'),
+(108,'Mike Munz',28,'USA','Actor'),
+(109,'Phobias Rossi',29,'Italy','Actor'),
+(110,'Shuler King',40,'USA','Actor'),
+(111,'Sofia Marea',25,'Argentina','Actor'),
+(112,'Diego Marea',26,'Chile','Actor'),
+(113,'Steve Ray Ladson',35,'USA','Singer'),
+(114,'Lucas Recycled',22,'Georgia','Dancer'),
+(115,'Max Recycled',23,'Georgia','Dancer'),
+(116,'Tobias Recycled',21,'Germany','Dancer'),
+(117,'Jonas Recycled',24,'Germany','Dancer'),
+(118,'Amelia Johnson',19,'USA','Singer'),
+(119,'Ethan Williams',20,'Canada','Singer'),
+(120,'Isabella Garcia',22,'Mexico','Dancer');
+
+-- SINGER
+INSERT INTO Singer (participant_id, song_name, genre) VALUES
+(65,'Heart of the City','Pop'),
+(68,'Tiny Voice','Children''s Pop'),
+(69,'Steel Horizon','Rock'),
+(70,'Soul Connection','R&amp;B'),
+(71,'Family Ties','Pop'),
+(72,'Morning Light','Indie Pop'),
+(73,'Moon Rising','Indie Pop'),
+(76,'Charity Anthem','Gospel'),
+(77,'Rock the Stage','Rock'),
+(78,'Golden Memories','Jazz'),
+(79,'Sky High','Pop'),
+(80,'Golden Days','Pop'),
+(81,'Soul Journey','Soul'),
+(82,'Bright Lights','Pop'),
+(83,'Northern Star','Pop'),
+(89,'Bollywood Dreams','Bollywood'),
+(90,'Rhythm of India','Bollywood'),
+(93,'American Dream','Country'),
+(95,'Blue Skies','Pop'),
+(96,'Teen Spirit','Pop Rock'),
+(97,'Next Gen','Teen Pop'),
+(103,'Power of Voice','R&amp;B'),
+(107,'Palace Song','Pop'),
+(113,'Ray of Hope','Soul'),
+(118,'Johnson Melody','Indie'),
+(119,'Williams Anthem','Rock');
+
+-- DANCER
+INSERT INTO Dancer (participant_id, dance_name, style) VALUES
+(62,'Zinger Flow','Hip-Hop'),
+(63,'Carter Motion','Contemporary'),
+(66,'Priya Steps','Bollywood'),
+(67,'Rahul Beats','Bollywood'),
+(74,'Sophie Routine','Jazz'),
+(75,'Liam Routine','Jazz'),
+(86,'Emma Swing','Contemporary'),
+(87,'Ethan Swing','Contemporary'),
+(98,'Thiago Groove','Samba'),
+(99,'Renata Groove','Samba'),
+(100,'Hiro Motion','Hip-Hop'),
+(101,'Yuki Motion','Hip-Hop'),
+(102,'Maceo Rhythm','Contemporary'),
+(114,'Lucas Recycled','Hip-Hop'),
+(115,'Max Recycled','Hip-Hop'),
+(116,'Tobias Recycled','Contemporary'),
+(117,'Jonas Recycled','Contemporary'),
+(120,'Isabella Flow','Contemporary');
+
+-- ACTOR
+INSERT INTO Actor (participant_id, play_name, role_name) VALUES
+(61,'Mystery Night','Detective'),
+(64,'The Last Show','Lead'),
+(84,'Ukrainian Tale','Hero'),
+(85,'Ukrainian Tale','Sidekick'),
+(88,'Samurai Saga','Warrior'),
+(91,'Italian Acrobatics','Acrobat'),
+(92,'Brazilian Acrobatics','Acrobat'),
+(94,'Austrian Drama','Lead'),
+(104,'French Play','Lead'),
+(105,'Australian Circus','Performer'),
+(106,'Australian Circus','Performer'),
+(108,'Mike''s Big Act','Supporting'),
+(109,'Italian Magic','Magician'),
+(110,'Comedy Night','Comedian'),
+(111,'Argentine Act','Hero'),
+(112,'Chilean Act','Hero');
+
+-- PERFORMANCE
+-- Auditions Week 1 (Rounds 201, 202)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2001,61,201),(2002,62,201),(2003,63,201),(2004,64,201),(2005,65,201),
+(2006,66,201),(2007,67,201),(2008,68,201),(2009,69,201),(2010,70,201);
+
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2011,71,202),(2012,72,202),(2013,73,202),(2014,74,202),(2015,75,202),
+(2016,76,202),(2017,77,202),(2018,78,202),(2019,79,202),(2020,80,202);
+
+-- Auditions Week 2 (Rounds 203, 204)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2021,81,203),(2022,82,203),(2023,83,203),(2024,84,203),(2025,85,203),
+(2026,86,203),(2027,87,203),(2028,88,203),(2029,89,203),(2030,90,203);
+
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2031,91,204),(2032,92,204),(2033,93,204),(2034,94,204),(2035,95,204),
+(2036,96,204),(2037,97,204),(2038,98,204),(2039,99,204),(2040,100,204);
+
+-- Auditions Week 3 (Rounds 205, 206)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2041,101,205),(2042,102,205),(2043,103,205),(2044,104,205),(2045,105,205),
+(2046,106,205),(2047,107,205),(2048,108,205),(2049,109,205),(2050,110,205);
+
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2051,111,206),(2052,112,206),(2053,113,206),(2054,114,206),(2055,115,206),
+(2056,116,206),(2057,117,206),(2058,118,206),(2059,119,206),(2060,120,206);
+
+-- Quarterfinal 1 (Round 207)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2061,98,207),(2062,112,207),(2063,113,207),(2064,84,207),(2065,103,207),
+(2066,69,207),(2067,68,207),(2068,65,207),(2069,74,207),(2070,79,207),(2071,75,207);
+
+-- Quarterfinal 2 (Round 208)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2072,103,208),(2073,114,208),(2074,96,208),(2075,68,208),(2076,66,208),
+(2077,92,208),(2078,80,208),(2079,62,208),(2080,70,208),(2081,72,208),(2082,82,208);
+
+-- Quarterfinal 3 (Round 209)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2083,107,209),(2084,72,209),(2085,93,209),(2086,96,209),(2087,66,209),
+(2088,90,209),(2089,91,209),(2090,63,209),(2091,88,209),(2092,83,209),(2093,98,209);
+
+-- Quarterfinal 4 (Round 210)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2094,100,210),(2095,111,210),(2096,114,210),(2097,96,210),(2098,78,210),
+(2099,87,210),(2100,76,210),(2101,77,210),(2102,79,210),(2103,68,210),(2104,85,210);
+
+-- Semifinal (Round 211)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2105,72,211),(2106,112,211),(2107,93,211),(2108,96,211),(2109,84,211),
+(2110,98,211),(2111,103,211),(2112,66,211),(2113,70,211),(2114,107,211),(2115,111,211),(2116,90,211);
+
+-- Final (Round 212)
+INSERT INTO Performance (performance_id, participant_id, round_id) VALUES
+(2117,93,212),(2118,72,212),(2119,84,212),(2120,96,212),(2121,98,212),(2122,112,212);
+
+-- JUDGE
+INSERT INTO Judge (judge_id, name) VALUES
+(6,'Howie Mandel'),
+(7,'Mel B'),
+(8,'Sofía Vergara'),
+(9,'Simon Cowell'),
+(10, 'Terry Crews');
+
+-- VIEWERS 
+INSERT INTO Viewer (viewer_id) VALUES
+(2001),(2002),(2003),(2004),(2005),(2006),(2007),(2008),(2009),(2010),
+(2011),(2012),(2013),(2014),(2015),(2016),(2017),(2018),(2019),(2020),
+(2021),(2022),(2023),(2024),(2025),(2026),(2027),(2028),(2029),(2030),
+(2031),(2032),(2033),(2034),(2035),(2036),(2037),(2038),(2039),(2040),
+(2041),(2042),(2043),(2044),(2045),(2046),(2047),(2048),(2049),(2050);
+
+-- SCORE
+INSERT INTO Score (performance_id, judge_id, score_value) VALUES
+
+-- QUARTERFINAL 1 (Round 207)
+(2061,6,9),(2061,7,10),(2061,8,9),(2061,9,10),(2061,10,9),
+(2062,6,7),(2062,7,7),(2062,8,7),(2062,9,7),(2062,10,7),
+(2063,6,6),(2063,7,6),(2063,8,6),(2063,9,6),(2063,10,6),
+(2064,6,9),(2064,7,9),(2064,8,9),(2064,9,8),(2064,10,9),
+(2065,6,7),(2065,7,7),(2065,8,8),(2065,9,7),(2065,10,7),
+(2066,6,5),(2066,7,5),(2066,8,5),(2066,9,5),(2066,10,5),
+(2067,6,5),(2067,7,5),(2067,8,5),(2067,9,5),(2067,10,5),
+(2068,6,10),(2068,7,9),(2068,8,9),(2068,9,10),(2068,10,9),
+(2069,6,6),(2069,7,6),(2069,8,6),(2069,9,6),(2069,10,6),
+(2070,6,6),(2070,7,6),(2070,8,6),(2070,9,6),(2070,10,6),
+(2071,6,6),(2071,7,6),(2071,8,6),(2071,9,6),(2071,10,6),
+
+-- QUARTERFINAL 2 (Round 208)
+(2072,6,7),(2072,7,7),(2072,8,7),(2072,9,7),(2072,10,7),
+(2073,6,5),(2073,7,5),(2073,8,5),(2073,9,5),(2073,10,5),
+(2074,6,10),(2074,7,9),(2074,8,9),(2074,9,10),(2074,10,9),
+(2075,6,5),(2075,7,5),(2075,8,5),(2075,9,5),(2075,10,5),
+(2076,6,9),(2076,7,9),(2076,8,8),(2076,9,9),(2076,10,8),
+(2077,6,6),(2077,7,6),(2077,8,6),(2077,9,6),(2077,10,6),
+(2078,6,6),(2078,7,6),(2078,8,6),(2078,9,6),(2078,10,6),
+(2079,6,5),(2079,7,5),(2079,8,5),(2079,9,5),(2079,10,5),
+(2080,6,7),(2080,7,7),(2080,8,8),(2080,9,7),(2080,10,7),
+(2081,6,10),(2081,7,10),(2081,8,9),(2081,9,10),(2081,10,9),
+(2082,6,6),(2082,7,6),(2082,8,6),(2082,9,6),(2082,10,6),
+
+-- QUARTERFINAL 3 (Round 209)
+(2083,6,7),(2083,7,7),(2083,8,7),(2083,9,7),(2083,10,7),
+(2084,6,8),(2084,7,8),(2084,8,8),(2084,9,8),(2084,10,8),
+(2085,6,10),(2085,7,9),(2085,8,10),(2085,9,10),(2085,10,9),
+(2086,6,9),(2086,7,9),(2086,8,9),(2086,9,9),(2086,10,9),
+(2087,6,8),(2087,7,8),(2087,8,7),(2087,9,8),(2087,10,7),
+(2088,6,8),(2088,7,8),(2088,8,9),(2088,9,9),(2088,10,8),
+(2089,6,5),(2089,7,5),(2089,8,5),(2089,9,5),(2089,10,5),
+(2090,6,5),(2090,7,5),(2090,8,5),(2090,9,5),(2090,10,5),
+(2091,6,6),(2091,7,6),(2091,8,6),(2091,9,6),(2091,10,6),
+(2092,6,5),(2092,7,5),(2092,8,5),(2092,9,5),(2092,10,5),
+(2093,6,9),(2093,7,9),(2093,8,10),(2093,9,9),(2093,10,10),
+
+-- QUARTERFINAL 4 (Round 210)
+(2094,6,6),(2094,7,6),(2094,8,6),(2094,9,6),(2094,10,6),
+(2095,6,9),(2095,7,9),(2095,8,10),(2095,9,9),(2095,10,9),
+(2096,6,5),(2096,7,5),(2096,8,5),(2096,9,5),(2096,10,5),
+(2097,6,8),(2097,7,8),(2097,8,8),(2097,9,8),(2097,10,8),
+(2098,6,5),(2098,7,5),(2098,8,5),(2098,9,5),(2098,10,5),
+(2099,6,5),(2099,7,5),(2099,8,5),(2099,9,5),(2099,10,5),
+(2100,6,9),(2100,7,9),(2100,8,8),(2100,9,9),(2100,10,8),
+(2101,6,6),(2101,7,6),(2101,8,6),(2101,9,6),(2101,10,6),
+(2102,6,6),(2102,7,6),(2102,8,6),(2102,9,6),(2102,10,6),
+(2103,6,5),(2103,7,5),(2103,8,5),(2103,9,5),(2103,10,5),
+(2104,6,9),(2104,7,9),(2104,8,9),(2104,9,8),(2104,10,9),
+
+-- SEMIFINAL (Round 211)
+(2105,6,9),(2105,7,9),(2105,8,10),(2105,9,9),(2105,10,10),
+(2106,6,10),(2106,7,10),(2106,8,10),(2106,9,10),(2106,10,10),
+(2107,6,10),(2107,7,9),(2107,8,10),(2107,9,10),(2107,10,10),
+(2108,6,9),(2108,7,9),(2108,8,9),(2108,9,10),(2108,10,9),
+(2109,6,9),(2109,7,10),(2109,8,9),(2109,9,10),(2109,10,9),
+(2110,6,9),(2110,7,9),(2110,8,10),(2110,9,9),(2110,10,10),
+(2111,6,7),(2111,7,7),(2111,8,8),(2111,9,7),(2111,10,7),
+(2112,6,8),(2112,7,8),(2112,8,8),(2112,9,8),(2112,10,8),
+(2113,6,7),(2113,7,7),(2113,8,7),(2113,9,7),(2113,10,7),
+(2114,6,7),(2114,7,7),(2114,8,7),(2114,9,7),(2114,10,7),
+(2115,6,7),(2115,7,7),(2115,8,7),(2115,9,7),(2115,10,7),
+(2116,6,8),(2116,7,8),(2116,8,8),(2116,9,8),(2116,10,8);
+
+-- FEEDBACK
+INSERT INTO Feedback (feedback_id, performance_id, judge_id, comment) VALUES
+(20001,2061,6,'Nice stage presence, but needs more impact.'),(20002,2061,8,'Good effort, keep improving.'),
+(20003,2062,6,'Strong acting performance, very engaging!'),(20004,2062,7,'You really brought the character to life!'),
+(20005,2063,6,'Solid vocals, but not your best tonight.'),(20006,2063,8,'You can do more, I know it.'),
+(20007,2064,7,'Great emotional acting, very believable!'),(20008,2064,9,'You connected with the audience.'),
+(20009,2065,6,'Powerful voice, that was impressive!'),(20010,2065,7,'You could go all the way!'),
+(20011,2066,6,'Fun performance, but needs more precision.'),(20012,2066,8,'Energy was good though.'),
+(20013,2067,7,'Nice vocals, but a bit safe.'),(20014,2067,9,'Take more risks next time.'),
+(20015,2068,6,'Great singing, very strong control!'),(20016,2068,7,'That was one of the best tonight!'),
+(20017,2069,8,'Nice choreography, clean execution.'),(20018,2069,9,'Very enjoyable to watch.'),
+(20019,2070,6,'Decent performance, but not memorable.'),(20020,2070,7,'You need something unique.'),
+(20021,2071,6,'Good dancing, but lacks personality.'),(20022,2071,8,'Keep working on expression.'),
+(20023,2072,6,'Amazing vocals, truly standout performance!'),(20024,2072,7,'You are a real contender!'),
+(20025,2073,8,'Interesting moves, but not polished.'),(20026,2073,9,'Needs more control.'),
+(20027,2074,6,'Fantastic singing, absolutely loved it!'),(20028,2074,7,'You deserve the spotlight!'),
+(20029,2075,6,'Good voice, but not enough emotion.'),(20030,2075,8,'Connect more with audience.'),
+(20031,2076,6,'Great dance routine, very expressive!'),(20032,2076,7,'That was beautiful!'),
+(20033,2077,8,'Acting was okay, but needs depth.'),(20034,2077,9,'Work on character development.'),
+(20035,2078,6,'Nice vocals, but predictable.'),(20036,2078,7,'You need a wow moment.'),
+(20037,2079,6,'Cool dance moves, good rhythm.'),(20038,2079,8,'Very entertaining!'),
+(20039,2080,7,'Strong stage presence and voice!'),(20040,2080,8,'You owned the stage!'),
+(20041,2081,6,'Beautiful vocals, emotional delivery!'),(20042,2081,7,'I felt every word!'),
+(20043,2082,6,'Acting was decent, but needs work.'),(20044,2082,7,'You have potential.'),
+(20045,2083,6,'Great voice, very confident!'),(20046,2083,7,'You are ready for the next level!'),
+(20047,2084,8,'Excellent vocals, very emotional!'),(20048,2084,9,'You touched the audience.'),
+(20049,2085,6,'Amazing performance, top level!'),(20050,2085,7,'That was outstanding!'),
+(20051,2086,6,'Incredible singing, wow!'),(20052,2086,7,'You are a star!'),
+(20053,2087,6,'Strong dance, very controlled!'),(20054,2087,7,'Loved the precision!'),
+(20055,2088,6,'Nice vocals, but not standout.'),(20056,2088,8,'Safe performance.'),
+(20057,2089,6,'Interesting acting, but inconsistent.'),(20058,2089,8,'Needs more clarity.'),
+(20059,2090,6,'Good dance, fun to watch.'),(20060,2090,9,'Nice energy!'),
+(20061,2091,6,'Acting needs more confidence.'),(20062,2091,7,'You seemed nervous.'),
+(20063,2092,6,'Nice vocals, pleasant tone.'),(20064,2092,9,'But not memorable.'),
+(20065,2093,6,'Good dancing, but basic.'),(20066,2093,7,'Push yourself more.'),
+(20067,2094,6,'Decent dance, but not enough impact.'),(20068,2094,8,'Needs stronger moments.'),
+(20069,2095,6,'Fantastic acting performance!'),(20070,2095,7,'Very powerful delivery!'),
+(20071,2096,6,'Nice dance, but a bit repetitive.'),(20072,2096,8,'Try new elements.'),
+(20073,2097,6,'Amazing singing, incredible control!'),(20074,2097,7,'That was world-class!'),
+(20075,2098,6,'Good vocals, but safe.'),(20076,2098,7,'Not enough risk.'),
+(20077,2099,6,'Weak performance, lacked energy.'),(20078,2099,7,'Not your best.'),
+(20079,2100,6,'Solid vocals, good harmony.'),(20080,2100,8,'Enjoyable performance.'),
+(20081,2101,7,'Interesting acting concept!'),(20082,2101,9,'Very unique!'),
+(20083,2102,6,'Nice singing, but forgettable.'),(20084,2102,7,'Needs stronger identity.'),
+(20085,2103,6,'Good dance technique.'),(20086,2103,7,'Clean execution.'),
+(20087,2104,6,'Nice energy, fun performance.'),(20088,2104,8,'Good rhythm.'),
+(20089,2105,6,'Outstanding vocals! Finale worthy!'),(20090,2105,7,'You are incredible!'),
+(20091,2106,6,'Great acting, very professional!'),(20092,2106,8,'You owned the stage!'),
+(20093,2107,6,'Amazing voice, powerful and emotional!'),(20094,2107,7,'You gave me chills!'),
+(20095,2108,8,'Top level singing performance!'),(20096,2108,9,'You deserve the final!'),
+(20097,2109,6,'Fantastic acting, so believable!'),(20098,2109,7,'Brilliant performance!'),
+(20099,2110,6,'Great dance, strong presence!'),(20100,2110,8,'Very confident!'),
+(20101,2111,7,'Beautiful vocals, very touching!'),(20102,2111,9,'Loved every second!'),
+(20103,2112,6,'Good dance, improved a lot!'),(20104,2112,7,'Nice growth!'),
+(20105,2113,6,'Excellent singing, top class!'),(20106,2113,7,'You are ready for finals!'),
+(20107,2114,6,'Amazing vocals, powerful!'),(20108,2114,8,'Great control!'),
+(20109,2115,6,'Good acting, keep improving.'),(20110,2115,8,'You have potential.'),
+(20111,2116,6,'Strong singing performance!'),(20112,2116,7,'Very confident!');
+
+-- VOTES
+INSERT INTO Vote (vote_id, viewer_id, performance_id) VALUES
+(51,2001,2119),(52,2002,2122),(53,2003,2117),(54,2004,2120),(55,2005,2122),
+(56,2006,2118),(57,2007,2117),(58,2008,2122),(59,2009,2119),(60,2010,2122),
+
+(61,2011,2117),(62,2012,2121),(63,2013,2122),(64,2014,2118),(65,2015,2117),
+(66,2016,2120),(67,2017,2122),(68,2018,2119),(69,2019,2117),(70,2020,2122),
+
+(71,2021,2118),(72,2022,2117),(73,2023,2122),(74,2024,2120),(75,2025,2117),
+(76,2026,2122),(77,2027,2119),(78,2028,2117),(79,2029,2121),(80,2030,2122),
+
+(81,2031,2118),(82,2032,2117),(83,2033,2122),(84,2034,2120),(85,2035,2117),
+(86,2036,2122),(87,2037,2119),(88,2038,2117),(89,2039,2122),(90,2040,2118),
+
+(91,2041,2122),(92,2042,2117),(93,2043,2121),(94,2044,2117),(95,2045,2122),
+(96,2046,2119),(97,2047,2117),(98,2048,2120),(99,2049,2122),(100,2050,2118);
+
+-- AWARDS
+INSERT INTO Award (award_id, performance_id, award_name) VALUES
+(4,2122,'Gold - Winner'),
+(5,2117,'Silver - Runner Up'),
+(6,2118,'Bronze - 3rd Place');
+
+-- SPONSOR
+INSERT INTO Sponsor (sponsor_id, name) VALUES
+(03,'Lavazza Coffee'),
+(04,'Apple');
+
+-- Season Sponsor
+INSERT INTO Season_Sponsor (season_id, sponsor_id) VALUES
+(2, 03),
+(2, 04);
+
+PRAGMA foreign_keys = ON;
+
+</sql><sql name="join">--Judges who have given a score less than or equal to 5
+SELECT DISTINCT j.name
+FROM Judge j
+JOIN Score s ON s.judge_id = j.judge_id
+WHERE s.score_value &lt;= 5;</sql><sql name="join">--Full overview of seasons, episodes, rounds, participants, scores, judges, feedback, and awards.
+SELECT 
+    se.season_id,
+    se.year AS season_year,
+    e.episode_id,
+    r.round_id,
+    p.participant_id,
+    p.name AS participant_name,
+    p.type AS participant_type,
+    pf.performance_id,
+    s.score_value,
+    j.name AS judge_name,
+    f.comment AS feedback_text,
+    a.award_name
+FROM Participant p
+LEFT JOIN Performance pf ON p.participant_id = pf.participant_id
+LEFT JOIN Round r ON pf.round_id = r.round_id
+LEFT JOIN Episode e ON r.episode_id = e.episode_id
+LEFT JOIN Season se ON e.season_id = se.season_id
+LEFT JOIN Score s ON pf.performance_id = s.performance_id
+LEFT JOIN Judge j ON s.judge_id = j.judge_id
+LEFT JOIN Feedback f ON pf.performance_id = f.performance_id AND s.judge_id = f.judge_id
+LEFT JOIN Award a ON pf.performance_id = a.performance_id
+ORDER BY se.season_id, e.episode_id, r.round_id;</sql><sql name="join">--Participants along with their feedback comments and corresponding scores.
+SELECT DISTINCT
+    p.name AS participant_name,
+    p.type AS participant_type,
+    f.comment AS feedback,
+    sc.score_value AS score
+FROM Performance pf
+JOIN Participant p ON pf.participant_id = p.participant_id
+LEFT JOIN Feedback f ON pf.performance_id = f.performance_id
+JOIN Score sc ON pf.performance_id = sc.performance_id 
+    AND f.judge_id = sc.judge_id;</sql><sql name="join">--Season 1 Finalists and Their Awards
+SELECT 
+    p.name AS participant_name,
+    sg.song_name AS song_title,
+    d.dance_name AS dance_title,
+    a2.play_name AS play_title,
+    a.award_name
+FROM Performance pf
+JOIN Participant p ON pf.participant_id = p.participant_id
+LEFT JOIN Singer sg ON p.participant_id = sg.participant_id
+LEFT JOIN Dancer d ON p.participant_id = d.participant_id
+LEFT JOIN Actor a2 ON p.participant_id = a2.participant_id
+LEFT JOIN Award a ON pf.performance_id = a.performance_id
+JOIN Round r ON pf.round_id = r.round_id
+WHERE r.round_id = 112;</sql><sql name="join">--Lists sponsors associated with each season
+SELECT s.name, ss.season_id
+FROM Sponsor s
+JOIN Season_Sponsor ss ON s.sponsor_id = ss.sponsor_id;</sql><sql name="join">--Finalists of all seasons
+SELECT DISTINCT p.name
+FROM Participant p
+JOIN Performance perf ON p.participant_id = perf.participant_id
+WHERE perf.round_id IN (112, 212);</sql><sql name="join">--Feedback along with judge and participant names
+SELECT 
+    f.feedback_id,
+	pf.performance_id,
+    j.name AS judge_name,
+    p.name AS participant_name,
+    f.comment
+FROM Feedback f
+JOIN Judge j ON f.judge_id = j.judge_id
+JOIN Performance pf ON f.performance_id = pf.performance_id
+JOIN Participant p ON pf.participant_id = p.participant_id
+ORDER BY f.feedback_id;</sql><sql name="agg">--Number of Participants per Type
+SELECT 
+    type AS participant_type,
+    COUNT(participant_id) AS num_participants
+FROM Participant
+GROUP BY type
+ORDER BY num_participants DESC;</sql><sql name="agg">--Number of participants for each country
+SELECT country, COUNT(country) as quantity FROM Participant
+GROUP BY country;</sql><sql name="agg">--Age Statistics per Type
+SELECT 
+    type,
+    AVG(age) AS avg_age,
+    MIN(age) AS youngest,
+    MAX(age) AS oldest
+FROM Participant
+GROUP BY type;</sql><sql name="agg">--Score Distribution
+SELECT 
+    score_value,
+    COUNT(*) AS frequency
+FROM Score
+GROUP BY score_value
+ORDER BY score_value;</sql><sql name="subquery">--Judges Without Low Scores
+SELECT j.name
+FROM Judge j
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Score s
+    WHERE s.judge_id = j.judge_id
+    AND s.score_value &lt;= 4
+);</sql><sql name="subquery+agg">--Judges Above Average
+SELECT 
+    j.judge_id,
+    j.name,
+    (
+        SELECT AVG(s.score_value)
+        FROM Score s
+        WHERE s.judge_id = j.judge_id
+    ) AS judge_avg
+FROM Judge j
+WHERE (
+    SELECT AVG(s.score_value)
+    FROM Score s
+    WHERE s.judge_id = j.judge_id
+) &gt; (
+    SELECT AVG(score_value)
+    FROM Score
+);</sql><sql name="join+agg">--Finalists Average Score Across All Rounds
+SELECT 
+    p.participant_id,
+    p.name AS participant_name,
+    p.type AS participant_type,
+    AVG(s.score_value) AS avg_score_all_rounds
+FROM Participant p
+JOIN Performance pf ON p.participant_id = pf.participant_id
+JOIN Score s ON pf.performance_id = s.performance_id
+WHERE p.participant_id IN (
+    SELECT participant_id
+    FROM Performance
+    WHERE round_id = 112 OR round_id=212
+)
+GROUP BY p.participant_id, p.name, p.type
+ORDER BY avg_score_all_rounds DESC;</sql><sql name="join+agg">--Top 10 Performances by Total Score
+SELECT pf.performance_id, p.name, SUM(s.score_value) as total_score
+FROM Score s
+JOIN Performance pf ON s.performance_id = pf.performance_id
+JOIN Participant p ON pf.participant_id = p.participant_id
+GROUP BY pf.performance_id, p.name
+ORDER BY total_score DESC
+LIMIT 10;</sql><sql name="join+agg">--Strictest Judge
+SELECT 
+    j.name AS judge_name,
+    ROUND(AVG(sc.score_value),2) AS avg_score
+FROM Score sc
+JOIN Judge j ON sc.judge_id = j.judge_id
+GROUP BY j.judge_id
+ORDER BY avg_score ASC
+LIMIT 1;
+</sql><sql name="join+agg">--Kindest Judge
+SELECT 
+    j.name AS judge_name,
+    ROUND(AVG(sc.score_value),2) AS avg_score
+FROM Score sc
+JOIN Judge j ON sc.judge_id = j.judge_id
+GROUP BY j.judge_id
+ORDER BY avg_score DESC
+LIMIT 1;</sql><sql name="join+agg">--Participants: Average Score + Votes
+SELECT 
+    p.name AS participant_name,
+    ROUND(AVG(sc.score_value),2) AS avg_score,
+    COUNT(v.vote_id) AS num_votes
+FROM Participant p
+JOIN Performance pf ON p.participant_id = pf.participant_id
+LEFT JOIN Score sc ON pf.performance_id = sc.performance_id
+LEFT JOIN Vote v ON pf.performance_id = v.performance_id
+GROUP BY p.participant_id;</sql><sql name="join+agg">--Judge Min &amp; Max Score per Participant
+SELECT 
+    j.name AS judge_name,
+    p.name AS participant_name,
+    MIN(sc.score_value) AS min_score,
+    MAX(sc.score_value) AS max_score
+FROM Score sc
+JOIN Judge j ON sc.judge_id = j.judge_id
+JOIN Performance pf ON sc.performance_id = pf.performance_id
+JOIN Participant p ON pf.participant_id = p.participant_id
+GROUP BY j.judge_id, p.participant_id;</sql><sql name="join+agg">--Season 2 Participant Statistics
+SELECT 
+    p.name AS participant_name,
+    se.season_id,
+    ROUND(AVG(sc.score_value), 2) AS avg_score,
+    COUNT(DISTINCT f.feedback_id) AS num_feedbacks,
+    COUNT(DISTINCT pf.performance_id) AS num_performances
+FROM Performance pf
+JOIN Participant p ON pf.participant_id = p.participant_id
+LEFT JOIN Score sc ON pf.performance_id = sc.performance_id
+LEFT JOIN Feedback f ON pf.performance_id = f.performance_id
+JOIN Round r ON pf.round_id = r.round_id
+JOIN Episode e ON r.episode_id = e.episode_id
+JOIN Season se ON e.season_id = se.season_id
+WHERE se.season_id=2
+GROUP BY p.participant_id, p.name, se.season_id
+ORDER BY se.season_id, avg_score DESC;
+</sql><sql name="join+agg">--Avg Score per Type per Round per Season
+SELECT 
+    p.type AS participant_type,
+    se.season_id,
+    r.round_id,
+    ROUND(AVG(sc.score_value), 2) AS avg_score,
+    COUNT(*) AS num_scores
+FROM Participant p
+JOIN Performance pf ON p.participant_id = pf.participant_id
+JOIN Score sc ON pf.performance_id = sc.performance_id
+JOIN Round r ON pf.round_id = r.round_id
+JOIN Episode e ON r.episode_id = e.episode_id
+JOIN Season se ON e.season_id = se.season_id
+GROUP BY p.type, se.season_id, r.round_id
+ORDER BY p.type, se.season_id, r.round_id;</sql><sql name="join+agg">--Total Performances per Season
+SELECT 
+    s.season_id,
+    s.year,
+    COUNT(pf.performance_id) AS total_performances
+FROM Season s
+JOIN Episode e ON s.season_id = e.season_id
+JOIN Round r ON e.episode_id = r.episode_id
+JOIN Performance pf ON r.round_id = pf.round_id
+GROUP BY s.season_id, s.year
+ORDER BY s.season_id;</sql><sql name="join+agg">--Judge Activity Statistics
+SELECT 
+    j.name AS judge_name,
+    AVG(s.score_value) AS avg_score_given,
+    COUNT(s.score_value) AS total_scores_given
+FROM Judge j
+JOIN Score s ON j.judge_id = s.judge_id
+GROUP BY j.judge_id, j.name
+ORDER BY avg_score_given DESC;</sql><sql name="join+agg">--Stats per Participant Type per Season
+SELECT 
+	e.season_id,
+    p.type,
+    COUNT(DISTINCT pf.performance_id) AS num_performances,
+    MIN(s.score_value) AS min_score,
+    MAX(s.score_value) AS max_score,
+    AVG(s.score_value) AS avg_score
+FROM Participant p
+JOIN Performance pf ON p.participant_id=pf.participant_id
+JOIN Score s ON pf.performance_id = s.performance_id
+JOIN Round r ON pf.round_id=r.round_id
+JOIN Episode e ON e.episode_id=r.episode_id
+GROUP BY p.type, e.season_id
+ORDER BY avg_score DESC;</sql><sql name="join+subquery">--Participants Without Low Scores
+SELECT p.name
+FROM Participant p
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Performance pf
+    JOIN Score s ON pf.performance_id = s.performance_id
+    WHERE pf.participant_id = p.participant_id
+    AND s.score_value &lt;= 5
+);</sql><sql name="join+subquery">--Participants Without Feedback
+SELECT p.name, s.season_id
+FROM Participant p
+JOIN Performance pf ON pf.participant_id = p.participant_id
+JOIN Round r ON r.round_id = pf.round_id
+JOIN Episode e ON e.episode_id = r.episode_id
+JOIN Season s ON s.season_id = e.season_id
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Performance pf2
+    JOIN Feedback f ON f.performance_id = pf2.performance_id
+    WHERE pf2.participant_id = p.participant_id
+);</sql><sql name="join+subquery">--Finalists in Season 1 Without Awards
+SELECT DISTINCT p.name
+FROM Participant p
+JOIN Performance pf ON p.participant_id = pf.participant_id
+JOIN Round r ON pf.round_id = r.round_id
+WHERE r.round_id = 112
+AND pf.performance_id NOT IN (
+    SELECT performance_id
+    FROM Award
+);</sql><sql name="join+agg+subquery">--Best Performance per Round
+SELECT 
+    r.round_id,
+    e.episode_id,
+    p.participant_id,
+    p.name AS participant_name,
+    ROUND(AVG(s.score_value), 2) AS avg_score
+FROM Round r
+JOIN Performance pf ON r.round_id = pf.round_id
+JOIN Participant p ON pf.participant_id = p.participant_id
+JOIN Score s ON pf.performance_id = s.performance_id
+JOIN Episode e ON r.episode_id = e.episode_id
+GROUP BY r.round_id, e.episode_id, pf.performance_id
+HAVING AVG(s.score_value) = (
+    SELECT MAX(avg_score_sub)
+    FROM (
+        SELECT AVG(s2.score_value) AS avg_score_sub
+        FROM Performance pf2
+        JOIN Score s2 ON pf2.performance_id = s2.performance_id
+        WHERE pf2.round_id = r.round_id
+        GROUP BY pf2.performance_id
+    )
+)
+ORDER BY r.round_id;</sql><sql name="join+agg+subquery">--Most Popular Type per Season
+SELECT s.season_id, p.type, COUNT(*) AS total
+FROM Participant p
+JOIN Performance pf ON p.participant_id = pf.participant_id
+JOIN Round r ON pf.round_id = r.round_id
+JOIN Episode e ON r.episode_id = e.episode_id
+JOIN Season s ON e.season_id = s.season_id
+GROUP BY s.season_id, p.type
+HAVING COUNT(*) = (
+    SELECT MAX(cnt)
+    FROM (
+        SELECT COUNT(*) AS cnt
+        FROM Participant p2
+        JOIN Performance pf2 ON p2.participant_id = pf2.participant_id
+        JOIN Round r2 ON pf2.round_id = r2.round_id
+        JOIN Episode e2 ON r2.episode_id = e2.episode_id
+        WHERE e2.season_id = s.season_id
+        GROUP BY p2.type
+    )
+);</sql><sql name="join+agg+subquery">--Performances Above Overall Average
+SELECT pf.performance_id, p.name
+FROM Performance pf
+JOIN (
+    SELECT performance_id, AVG(score_value) AS avg_score
+    FROM Score
+    GROUP BY performance_id
+) AS t
+ON pf.performance_id = t.performance_id
+JOIN Participant p ON pf.participant_id=p.participant_id
+WHERE t.avg_score &gt; (
+    SELECT AVG(score_value) FROM Score
+);</sql><sql name="join+agg+subquery">--Top 5 Participants by Average Score
+SELECT name
+FROM (
+    SELECT p.name, AVG(sc.score_value) AS avg_score
+    FROM Participant p
+    JOIN Performance perf ON p.participant_id = perf.participant_id
+    JOIN Score sc ON perf.performance_id = sc.performance_id
+    GROUP BY p.name
+)
+ORDER BY avg_score DESC
+LIMIT 5;</sql><sql name="join+agg+subquery">--Performances in SemiFinal with Avg Score
+SELECT pf.performance_id, avg_scores.avg_score
+FROM Performance pf
+JOIN (
+    SELECT performance_id, AVG(score_value) AS avg_score
+    FROM Score
+    GROUP BY performance_id
+) AS avg_scores
+ON pf.performance_id = avg_scores.performance_id
+WHERE pf.round_id=111 OR pf.round_id=211;</sql><sql name="basic">--Participants Younger Than 10
+SELECT * FROM Participant WHERE age &lt;=10;</sql><sql name="basic">--Participants Older Than 50
+SELECT * FROM Participant WHERE age &gt;= 50;</sql><current_tab id="32"/></tab_sql></sqlb_project>
