@@ -18,7 +18,7 @@ We documented the schema in third normal form and used primary and foreign keys 
 
 ## Team
 
-I worked on the database project and documentation with Kurmanbekova Aisana and Abylay Bexultan.
+I worked on the database project and documentation with team.
 
 ## Explore the project
 
